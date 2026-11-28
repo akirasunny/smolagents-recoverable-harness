@@ -191,6 +191,25 @@ model = AmazonBedrockModel(
 ```
 </details>
 
+## Guarded coding harness
+
+This fork includes a recoverable harness around `ToolCallingAgent` for code understanding and test repair. The harness checks tool calls, restricts its file tools to the configured workspace, and pauses proposed writes for review. SQLite checkpoints let you approve a write in a fresh process. For test repair, the harness checks that the required tests passed against the current source files before accepting the final answer.
+
+To try the scripted repair on macOS or Linux, run these commands from the repository root in an active virtual environment. The demo needs no API key.
+
+```bash
+python -m pip install -e .
+python examples/guarded_repair.py start ./repair-demo --model scripted
+```
+
+Review the proposed diff. To apply it and let the agent rerun the regression, run:
+
+```bash
+python examples/guarded_repair.py approve ./repair-demo --model scripted
+```
+
+The [harness guide](src/smolagents/guarded_harness/README.md) covers configuration and recovery. The [test plan](prd/m5_test_plan.md) and [recorded results](prd/evidence/README.md) show how to verify a run end to end.
+
 ## CLI
 
 You can run agents from CLI using two commands: `smolagent` and `webagent`.
