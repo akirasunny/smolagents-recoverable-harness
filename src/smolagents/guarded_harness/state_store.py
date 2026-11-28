@@ -43,6 +43,8 @@ class StateStore:
 
     def save(self, state):
         state["remainingSteps"] = state["budget"] - state["counters"]["steps"]
+        if state.get("maxToolCalls") is not None:
+            state["remainingToolCalls"] = state["maxToolCalls"] - state["counters"]["toolCalls"]
         state["decisionsBy"] = {
             source: sum(d["source"] == source for d in state["decisions"]) for source in ("manual", "auto")
         }

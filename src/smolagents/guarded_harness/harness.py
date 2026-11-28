@@ -72,6 +72,11 @@ class GuardedHarness:
         return self.recovery.resume(run_id, call_id=call_id, resolution=observed_outcome)
 
     def run(self, task, **kwargs):
+        """Run a task. Durable runs accept requirements=CompletionRequirements(...) and max_tool_calls.
+
+        Requirements and budgets are captured in the initial checkpoint and restored by resume().
+        Omit requirements for a generic run without repository-specific acceptance checks.
+        """
         if self.recovery:
             return self.recovery.start(task, **kwargs)
         gate = Gate(str(uuid4()), self.audit, self.sandbox)

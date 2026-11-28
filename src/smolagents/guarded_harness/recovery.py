@@ -9,6 +9,7 @@ from smolagents.memory import ActionStep, SystemPromptStep, TaskStep, ToolCall
 from smolagents.monitoring import Timing
 
 from .checkpoint import fingerprint, invalidate
+from .completion import missing_requirements, source_versions
 from .gate import Gate
 from .sandbox import WriteFile
 
@@ -27,7 +28,12 @@ class Recovery:
         self.store = store
         self.sandbox = harness.sandbox
 
-    def start(self, task, max_steps=20, plan=None, run_id=None):
+    def start(self, task, max_steps=20, plan=None, run_id=None, *, requirements=None, max_tool_calls=None):
+        if max_steps is None:
+            raise ValueError("A step budget is required")
+        for limit in (max_steps, max_tool_calls):
+            if limit is not None and (type(limit) is not int or limit < 0):
+                raise ValueError("Budgets must be nonnegative integers")
         run_id = run_id or str(uuid4())
         with self.store.own(run_id):
             state = dict(
@@ -38,8 +44,10 @@ class Recovery:
                 version=0,
                 workspace=str(self.sandbox.workspace),
                 files=fingerprint(self.sandbox.workspace),
+                requirements=requirements.configure(self.sandbox) if requirements is not None else None,
+                maxToolCalls=max_tool_calls,
                 budget=max_steps,
-                counters={"steps": 0, "previous": None, "consecutive": 0},
+                counters={"toolCalls": 0, "steps": 0, "previous": None, "consecutive": 0},
                 steps=[],
                 evidence=[],
                 pendingApproval=None,
@@ -130,6 +138,8 @@ class Recovery:
         agent = BatchAgent(model=self.harness.model, tools=[*self.harness.tools, WriteFile()])
         agent.memory.system_prompt = SystemPromptStep(agent.system_prompt)
         task = state["taskInput"]
+        if state.get("requirements"):
+            task += "\nCompletion requirements: " + json.dumps(state["requirements"])
         if state["plan"]:
             task += "\nPlan: " + str(state["plan"])
         agent.memory.steps.append(TaskStep(task))
@@ -161,6 +171,14 @@ class Recovery:
         gate.consecutive = counters["consecutive"]
         agent = BatchAgent(model=self.harness.model, tools=[*self.harness.tools, WriteFile()])
         while state["status"] == "RUNNING":
+            if (
+                not state["pendingApproval"]
+                and state.get("maxToolCalls") is not None
+                and counters["toolCalls"] >= state["maxToolCalls"]
+            ):
+                state["stopReason"] = "MAX_TOOL_CALLS"
+                self.transition(state, "STOPPED")
+                break
             if state["cursor"] == len(state["batch"]):
                 if counters["steps"] >= state["budget"]:
                     state["stopReason"] = "MAX_STEPS"
@@ -183,6 +201,9 @@ class Recovery:
                     result = {"error": "Write rejected"}
                 state["pendingApproval"] = None
             else:
+                counters["toolCalls"] = counters.get("toolCalls", 0) + 1
+                # Charge the attempt before dispatch so an interruption cannot restore its budget.
+                self.store.save(state)
                 result = gate.authorize(call, agent.tools.get(call.name))
                 counters.update(previous=gate.previous, consecutive=gate.consecutive)
                 if call.id in state["results"]:
@@ -218,26 +239,57 @@ class Recovery:
         self.store.save(state)
 
     def execute(self, state, agent, call):
+        config = state.get("requirements") or {}
+        argument = call.arguments
+        if call.name == "final_answer":
+            invalidate(state, fingerprint(self.sandbox.workspace))
+            missing = missing_requirements(state, self.sandbox)
+            self.harness.audit.record(
+                state["runId"], call, "completion_requirements", "deny" if missing else "allow", actor="validation"
+            )
+            if missing:
+                return {"error": "Completion requirements unmet", "tool_call_id": call.id, "missing": missing}
+        tracked = call.name in {"read_file", "run_test"}
+        if tracked:
+            before = fingerprint(self.sandbox.workspace)
+            invalidate(state, before)
+            if call.name == "read_file":
+                path = argument["path"] if isinstance(argument, dict) else argument
+                paths = [path]
+            else:
+                paths = config.get("sources", [])
+            initial = source_versions(paths, self.sandbox, before)
         try:
-            result = agent.execute_tool_call(call.name, call.arguments)
+            result = agent.execute_tool_call(call.name, argument)
         except Exception as exc:
             result = {"error": str(exc)}
-        if call.name == "final_answer" and not (isinstance(result, dict) and "error" in result):
-            state["output"] = result
-            state["status"] = "COMPLETED"
-        if call.name == "run_test":
-            invalidate(state, fingerprint(self.sandbox.workspace))
-        if call.name in {"read_file", "run_test"}:
-            deps = None
-            if call.name == "read_file":
-                path = call.arguments["path"] if isinstance(call.arguments, dict) else call.arguments
-                try:
-                    resolved = self.sandbox.resolve_file(path)
-                    if str(resolved) == path:
-                        deps = [path]
-                except ValueError:
-                    pass
-            state["evidence"].append(
-                dict(step=state["counters"]["steps"], index=state["cursor"], dependencies=deps, valid=True)
+        else:
+            if call.name == "final_answer":
+                state["output"] = result
+                state["status"] = "COMPLETED"
+        if tracked:
+            after = fingerprint(self.sandbox.workspace)
+            invalidate(state, after)
+            final = source_versions(paths, self.sandbox, after)
+            changed = [path for path in paths if initial[path] != final[path] or final[path] is None]
+            dependencies = list(dict.fromkeys([*paths, *(v[0] for v in final.values() if v)]))
+            evidence = dict(
+                step=state["counters"]["steps"],
+                index=state["cursor"],
+                dependencies=dependencies or None,
+                valid=not changed,
+                changed=changed,
             )
+            if call.name == "read_file":
+                if "error" not in result:
+                    evidence["read_version"] = final[path]
+            else:
+                name = argument["command"] if isinstance(argument, dict) else argument
+                evidence.update(
+                    command=name,
+                    argv=list(self.sandbox.command(name)),
+                    sources=initial,
+                    exit_code=result.get("exit_code"),
+                )
+            state["evidence"].append(evidence)
         return result
