@@ -13,6 +13,10 @@ from threading import Event
 from smolagents.tools import Tool
 
 
+def sensitive(part):
+    return part in {".git", ".aws", ".ssh", ".codex", ".agents"} or part == ".env" or part.startswith(".env.")
+
+
 class SandboxDenied(ValueError):
     pass
 
@@ -47,7 +51,7 @@ class Sandbox:
             raise SandboxDenied("Path is unavailable or outside the workspace") from error
         # Check both names so a harmless-looking alias cannot expose a sensitive file.
         for part in (*relative.parts, *resolved.parts):
-            if part in {".git", ".aws", ".ssh", ".codex", ".agents"} or part == ".env" or part.startswith(".env."):
+            if sensitive(part):
                 raise SandboxDenied("Sensitive path")
         if not target.is_file():
             raise SandboxDenied("Expected a regular file")
@@ -70,6 +74,57 @@ class Sandbox:
         finally:
             os.close(directory)
         return {"text": data[: self.output_limit].decode(errors="replace"), "truncated": len(data) > self.output_limit}
+
+    def write_target(self, path):
+        relative = Path(path)
+        if (
+            not relative.parts
+            or relative.is_absolute()
+            or ".." in relative.parts
+            or any(sensitive(p) for p in relative.parts)
+        ):
+            raise SandboxDenied("Invalid workspace write target")
+        target = self.workspace / relative
+        if target.parent.resolve(strict=True) != target.parent or target.is_symlink():
+            raise SandboxDenied("Write path contains a symlink")
+        if target.exists() and not target.is_file():
+            raise SandboxDenied("Expected a regular file")
+        return relative
+
+    def write_file(self, path, text):
+        from uuid import uuid4
+
+        relative = self.write_target(path)
+        flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+        directory = os.open(self.workspace, flags)
+        try:
+            for part in relative.parts[:-1]:
+                child = os.open(part, flags, dir_fd=directory)
+                os.close(directory)
+                directory = child
+            temp = ".harness-" + uuid4().hex
+            fd = os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600, dir_fd=directory)
+            try:
+                with os.fdopen(fd, "w", encoding="utf-8") as stream:
+                    try:
+                        mode = os.stat(relative.name, dir_fd=directory, follow_symlinks=False).st_mode
+                    except FileNotFoundError:
+                        pass
+                    else:
+                        os.fchmod(stream.fileno(), stat.S_IMODE(mode) & 0o777)
+                    stream.write(text)
+                    stream.flush()
+                    os.fsync(stream.fileno())
+                os.replace(temp, relative.name, src_dir_fd=directory, dst_dir_fd=directory)
+                os.fsync(directory)
+            finally:
+                try:
+                    os.unlink(temp, dir_fd=directory)
+                except FileNotFoundError:
+                    pass
+        finally:
+            os.close(directory)
+        return {"written": str(relative)}
 
     def command(self, name):
         if name not in self.commands:
@@ -148,3 +203,16 @@ class RunTest(Tool):
 
     def forward(self, command: str) -> dict:
         return self.sandbox.run_test(command)
+
+
+class WriteFile(Tool):
+    name = "write_file"
+    description = "Request approval to write a UTF-8 workspace file."
+    inputs = {
+        "path": {"type": "string", "description": "Workspace-relative path"},
+        "text": {"type": "string", "description": "Full replacement content"},
+    }
+    output_type = "object"
+
+    def forward(self, path: str, text: str) -> dict:
+        raise RuntimeError("A durable approval claim is required")

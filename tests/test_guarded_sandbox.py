@@ -38,7 +38,7 @@ def test_boundary_denial_before_handler(tmp_path, kind):
     sandbox.read_file.assert_not_called()
     sandbox.run_test.assert_not_called()
     denial = json.loads(audit.read_text().splitlines()[0])
-    assert (denial["actor"], denial["decision"], denial["toolCallId"]) == ("sandbox", "deny", "bad")
+    assert (denial["actor"], denial["decision"], denial["tool_call_id"]) == ("sandbox", "deny", "bad")
 
 
 def test_allowed_tools(tmp_path, monkeypatch):

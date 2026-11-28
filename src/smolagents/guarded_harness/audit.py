@@ -14,7 +14,7 @@ class AuditLog:
     def record(self, run_id, call, rule, decision, *, actor="gate"):
         event = {
             "run_id": run_id,
-            "toolCallId": call.id,
+            "tool_call_id": call.id,
             "tool": call.name,
             "actor": actor,
             "rule": rule,

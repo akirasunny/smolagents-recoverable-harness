@@ -58,7 +58,7 @@ smolagents GitHub repository: https://github.com/huggingface/smolagents
 
 | ID | Acceptance Scenario | Passing Criteria | Priority |
 |---|---|---|---|
-| A1 | Inspect a rejected tool call | The audit record contains `rule`, `decision`, `actor`, and `toolCallId`. | P0 |
+| A1 | Inspect a rejected tool call | The audit record contains `rule`, `decision`, `actor`, and `tool_call_id`. | P0 |
 | A2 | Inspect a complete task execution | Records from the Gate, Sandbox, State, Approval, and execution results can be correlated. | P1 |
 
 ### 5. Harness and Completion Validation

@@ -34,15 +34,20 @@ class Gate:
             return self._deny(call, "invalid_arguments", str(error))
         if self.consecutive >= 3:
             return self._deny(call, "duplicate_action", "Repeated identical tool call")
-        if self.sandbox and call.name in {"read_file", "run_test"}:
+        if self.sandbox and call.name in {"read_file", "run_test", "write_file"}:
             try:
                 if call.name == "read_file":
                     self.sandbox.resolve_file(arguments["path"])
+                elif call.name == "write_file":
+                    self.sandbox.write_target(arguments["path"])
                 else:
                     self.sandbox.command(arguments["command"])
-            except SandboxDenied as error:
+            except (SandboxDenied, OSError, RuntimeError) as error:
                 return self._deny(call, "sandbox_boundary", str(error), actor="sandbox")
-        self.audit.record(self.run_id, call, "authorized", "allow")
+        if call.name == "write_file" and self.sandbox:
+            self.audit.record(self.run_id, call, "write_approval", "require_approval")
+        else:
+            self.audit.record(self.run_id, call, "authorized", "allow")
         return None
 
     def _deny(self, call, rule, message, *, actor="gate"):

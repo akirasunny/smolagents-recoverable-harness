@@ -19,7 +19,7 @@ File names below refer to the planned harness modules and test suite.
 ## M1. Gate and rejection audit
 
 - **Acceptance criteria** — G1, G2, A1 (P0).
-- **What we can verify** — Invalid arguments return a structured error with the original tool call ID and leave the handler invocation count at zero. The third consecutive identical call is blocked. Rejection records include `rule`, `decision`, `actor`, and `toolCallId`.
+- **What we can verify** — Invalid arguments return a structured error with the original tool call ID and leave the handler invocation count at zero. The third consecutive identical call is blocked. Rejection records include `rule`, `decision`, `actor`, and `tool_call_id`.
 - **Audit timestamps** — Each allowed or denied event carries an integer `recordedAt` in UTC Unix epoch milliseconds, sampled immediately before append. Use append order to reconstruct the decision sequence, including when timestamps coincide. Test both decisions with a fixed clock.
 - **Affected files** — `gate.py`, `audit.py`, `harness.py`, `tests/`.
 - **Test plan** — Start with G1 through the real agent loop using a fake model and a handler spy. Parameterize missing and incorrectly typed arguments. Send three identical calls with distinct IDs and assert two executions, then inspect the third response and its audit record.
@@ -39,6 +39,18 @@ File names below refer to the planned harness modules and test suite.
 - **Lifecycle history** — Record approval and rejection decisions with their source and derive manual and automatic decision counts from that history. Persist numbered, timestamped state transitions across processes. On resume, record the source checkpoint and continue the transition sequence. Automatic approval and a limit of one pending action remain optional design choices.
 - **Affected files** — `state_store.py`, `checkpoint.py`, `gate.py`, `sandbox.py`, `audit.py`, `harness.py`, `tests/`.
 - **Test plan** — Inspect persisted state after safe steps and while approval is pending. Approve a call and retry the same ID, checking bytes and invocation count. Inject an interruption after the file changes and before the result is committed, then resume in a separate process and assert zero replay. Also resume from a clean checkpoint and verify restored counters and completed actions. Change the workspace between processes and assert stale evidence and approval cannot authorize further execution. Use a controlled clock across save and resume to check the original task, run ID, stable start time, committed update time, transition numbering, and source checkpoint. Verify decision counts against the persisted history after restart.
+
+### Resume from a safe boundary (C2–C4)
+
+Use SQLite for durable state and checkpoints. Expose approval and resume through the Python harness API. For M3, the approved operation is a workspace-relative text write.
+
+1. **Inspect the current workspace and outstanding actions.** Before invoking the model or dispatching a tool, compare the relevant files with their checkpointed fingerprints. For each pending call, inspect its durable approval, execution claim, and result. Compare the observed workspace with the inputs recorded for each test result and approval.
+2. **Reconcile run state.** Skip writes with committed results. A claimed write with no durable result becomes `UNKNOWN_RESULT`, even when the current file has the intended content. Record the ambiguity and hold the call for reconciliation without replaying it.
+3. **Invalidate stale evidence and approvals.** Record which inputs changed and which conclusions depend on them. Preserve evidence whose inputs are verified unchanged. Require revalidation of affected conclusions and fresh approval for affected writes. If the dependency scope is uncertain, mark that evidence stale. Persist these findings before pausing for workspace reconciliation.
+4. **Rebuild the model context.** After reconciliation clears the run to resume, restore the original task, plan, prior calls and results, remaining budget, duplicate-call counters, and position within any interrupted batch. Keep stale observations in the history with their invalidation reason so the model can distinguish them from current evidence.
+5. **Continue the loop.** Resume at the first unfinished action in model order. A pending approval keeps the run paused. Record the source checkpoint and continue the transition sequence across processes.
+
+**Recovery test** — In a fresh process, resume a checkpoint containing two pieces of evidence with independent file dependencies and a pending approval. Change one dependency before resume. Assert that recovery retains the unaffected evidence, invalidates the affected evidence and approval, records the reason, and makes zero model or handler calls while paused. After reconciliation, inspect the first model input and the next dispatched call to verify that the corrected context and batch position survived. Exercise the ambiguous-write case separately and assert zero replay even when the target already contains the proposed text.
 
 ## M4. Completion evidence and limits
 

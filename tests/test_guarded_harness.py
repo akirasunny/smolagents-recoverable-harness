@@ -39,7 +39,11 @@ def test_invalid_arguments(test_tool, tmp_path, arguments):
     assert error["tool_call_id"] == "bad"
     assert error["rule"] == "invalid_arguments"
     denial, allowed = [json.loads(line) for line in path.read_text().splitlines()]
-    assert (allowed["toolCallId"], allowed["decision"], allowed["recordedAt"]) == ("done", "allow", 1_795_824_000_123)
+    assert (allowed["tool_call_id"], allowed["decision"], allowed["recordedAt"]) == (
+        "done",
+        "allow",
+        1_795_824_000_123,
+    )
     assert denial == dict(
         recordedAt=1_795_824_000_123,
         run_id=allowed["run_id"],
@@ -47,7 +51,7 @@ def test_invalid_arguments(test_tool, tmp_path, arguments):
         decision="deny",
         rule="invalid_arguments",
         tool="test_tool",
-        toolCallId="bad",
+        tool_call_id="bad",
     )
 
 
@@ -60,4 +64,4 @@ def test_consecutive_calls(test_tool, tmp_path):
     assert result.output == "done"
     assert [call.kwargs["input"] for call in test_tool.forward.call_args_list] == ["a", "a", "b", "a"]
     records = [json.loads(line) for line in path.read_text().splitlines()]
-    assert [(r["toolCallId"], r["rule"]) for r in records if r["decision"] == "deny"] == [("2", "duplicate_action")]
+    assert [(r["tool_call_id"], r["rule"]) for r in records if r["decision"] == "deny"] == [("2", "duplicate_action")]

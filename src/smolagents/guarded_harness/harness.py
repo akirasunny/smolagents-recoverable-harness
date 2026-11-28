@@ -1,5 +1,6 @@
 import json
 from dataclasses import replace
+from pathlib import Path
 from uuid import uuid4
 
 from smolagents.agents import ToolCallingAgent, ToolOutput
@@ -7,6 +8,7 @@ from smolagents.memory import ToolCall
 
 from .audit import AuditLog
 from .gate import Gate
+from .recovery import Recovery
 from .sandbox import ReadFile, RunTest
 
 
@@ -39,7 +41,7 @@ class _GuardedAgent(ToolCallingAgent):
 
 
 class GuardedHarness:
-    def __init__(self, model, tools, audit_path, *, sandbox=None):
+    def __init__(self, model, tools, audit_path, *, sandbox=None, state_store=None):
         self.sandbox = sandbox
         if sandbox is not None:
             if tools:
@@ -48,8 +50,30 @@ class GuardedHarness:
         self.model = model
         self.tools = tools
         self.audit = AuditLog(audit_path)
+        self.recovery = None
+        if state_store is not None:
+            if sandbox is None or any(
+                path.is_relative_to(sandbox.workspace) for path in (state_store.path, Path(audit_path).resolve())
+            ):
+                raise ValueError("Durable runs require a sandbox with state and audit storage outside the workspace")
+            self.recovery = Recovery(self, state_store)
+
+    def resume(self, run_id, *, reconcile=False):
+        return self.recovery.resume(run_id, reconcile=reconcile)
+
+    def approve(self, run_id, call_id):
+        return self.recovery.resume(run_id, decision="approved", call_id=call_id)
+
+    def reject(self, run_id, call_id):
+        return self.recovery.resume(run_id, decision="rejected", call_id=call_id)
+
+    def resolve_write(self, run_id, call_id, observed_outcome):
+        """Record a reviewed UNKNOWN_RESULT and continue without dispatching the write."""
+        return self.recovery.resume(run_id, call_id=call_id, resolution=observed_outcome)
 
     def run(self, task, **kwargs):
+        if self.recovery:
+            return self.recovery.start(task, **kwargs)
         gate = Gate(str(uuid4()), self.audit, self.sandbox)
         agent = _GuardedAgent(gate, model=self.model, tools=self.tools)
         return agent.run(task, **kwargs)
