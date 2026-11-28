@@ -1,0 +1,29 @@
+{
+  "run_id": "690139ce-1410-4c08-ba91-e0a8b68270d9",
+  "source_checkpoint": 10,
+  "restored_cursor": 0,
+  "approved_call": "repair",
+  "transitions": [
+    {
+      "sequence": 1,
+      "status": "RUNNING",
+      "at": 1795896715469
+    },
+    {
+      "sequence": 2,
+      "status": "WAITING_APPROVAL",
+      "at": 1795896715751
+    },
+    {
+      "sequence": 3,
+      "status": "RUNNING",
+      "at": 1795896717017,
+      "checkpoint": 10
+    },
+    {
+      "sequence": 4,
+      "status": "COMPLETED",
+      "at": 1795896717186
+    }
+  ]
+}

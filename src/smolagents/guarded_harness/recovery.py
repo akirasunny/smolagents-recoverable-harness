@@ -68,6 +68,11 @@ class Recovery:
             dict(sequence=len(state["transitions"]) + 1, status=status, at=self.store.now(), **details)
         )
         self.store.save(state)
+        pending = state["pendingApproval"]
+        call = ToolCall(**pending["call"]) if pending else None
+        self.harness.audit.record(
+            state["runId"], call, "state_transition", status, actor="state", version=state["version"], **details
+        )
 
     def resume(self, run_id, *, decision=None, call_id=None, source="manual", reconcile=False, resolution=None):
         if source not in {"manual", "auto"}:
@@ -292,4 +297,14 @@ class Recovery:
                     exit_code=result.get("exit_code"),
                 )
             state["evidence"].append(evidence)
+            self.harness.audit.record(
+                state["runId"],
+                call,
+                "tool_result",
+                "error" if "error" in result else "returned",
+                actor="execution",
+                step=evidence["step"],
+                index=evidence["index"],
+                **({"command": name, "exit_code": evidence["exit_code"]} if call.name == "run_test" else {}),
+            )
         return result

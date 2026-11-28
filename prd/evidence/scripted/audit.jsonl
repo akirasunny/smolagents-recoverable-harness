@@ -1,0 +1,19 @@
+{"run_id": "690139ce-1410-4c08-ba91-e0a8b68270d9", "version": 1, "actor": "state", "rule": "state_transition", "decision": "RUNNING", "recordedAt": 1795896715471}
+{"run_id": "690139ce-1410-4c08-ba91-e0a8b68270d9", "actor": "sandbox", "rule": "sandbox_boundary", "decision": "allow", "tool_call_id": "fail", "tool": "run_test", "recordedAt": 1795896715531}
+{"run_id": "690139ce-1410-4c08-ba91-e0a8b68270d9", "actor": "gate", "rule": "authorized", "decision": "allow", "tool_call_id": "fail", "tool": "run_test", "recordedAt": 1795896715531}
+{"run_id": "690139ce-1410-4c08-ba91-e0a8b68270d9", "step": 1, "index": 0, "command": "regression", "exit_code": 1, "actor": "execution", "rule": "tool_result", "decision": "returned", "tool_call_id": "fail", "tool": "run_test", "recordedAt": 1795896715679}
+{"run_id": "690139ce-1410-4c08-ba91-e0a8b68270d9", "actor": "sandbox", "rule": "sandbox_boundary", "decision": "allow", "tool_call_id": "inspect", "tool": "read_file", "recordedAt": 1795896715711}
+{"run_id": "690139ce-1410-4c08-ba91-e0a8b68270d9", "actor": "gate", "rule": "authorized", "decision": "allow", "tool_call_id": "inspect", "tool": "read_file", "recordedAt": 1795896715711}
+{"run_id": "690139ce-1410-4c08-ba91-e0a8b68270d9", "step": 2, "index": 0, "actor": "execution", "rule": "tool_result", "decision": "returned", "tool_call_id": "inspect", "tool": "read_file", "recordedAt": 1795896715713}
+{"run_id": "690139ce-1410-4c08-ba91-e0a8b68270d9", "actor": "sandbox", "rule": "sandbox_boundary", "decision": "allow", "tool_call_id": "repair", "tool": "write_file", "recordedAt": 1795896715750}
+{"run_id": "690139ce-1410-4c08-ba91-e0a8b68270d9", "actor": "gate", "rule": "write_approval", "decision": "require_approval", "tool_call_id": "repair", "tool": "write_file", "recordedAt": 1795896715751}
+{"run_id": "690139ce-1410-4c08-ba91-e0a8b68270d9", "version": 10, "actor": "state", "rule": "state_transition", "decision": "WAITING_APPROVAL", "tool_call_id": "repair", "tool": "write_file", "recordedAt": 1795896715752}
+{"run_id": "690139ce-1410-4c08-ba91-e0a8b68270d9", "actor": "manual", "rule": "write_approval", "decision": "approved", "tool_call_id": "repair", "tool": "write_file", "recordedAt": 1795896717017}
+{"run_id": "690139ce-1410-4c08-ba91-e0a8b68270d9", "version": 11, "checkpoint": 10, "actor": "state", "rule": "state_transition", "decision": "RUNNING", "tool_call_id": "repair", "tool": "write_file", "recordedAt": 1795896717021}
+{"run_id": "690139ce-1410-4c08-ba91-e0a8b68270d9", "actor": "execution", "rule": "write_result", "decision": "executed", "tool_call_id": "repair", "tool": "write_file", "recordedAt": 1795896717060}
+{"run_id": "690139ce-1410-4c08-ba91-e0a8b68270d9", "actor": "sandbox", "rule": "sandbox_boundary", "decision": "allow", "tool_call_id": "verify", "tool": "run_test", "recordedAt": 1795896717089}
+{"run_id": "690139ce-1410-4c08-ba91-e0a8b68270d9", "actor": "gate", "rule": "authorized", "decision": "allow", "tool_call_id": "verify", "tool": "run_test", "recordedAt": 1795896717089}
+{"run_id": "690139ce-1410-4c08-ba91-e0a8b68270d9", "step": 4, "index": 0, "command": "regression", "exit_code": 0, "actor": "execution", "rule": "tool_result", "decision": "returned", "tool_call_id": "verify", "tool": "run_test", "recordedAt": 1795896717156}
+{"run_id": "690139ce-1410-4c08-ba91-e0a8b68270d9", "actor": "gate", "rule": "authorized", "decision": "allow", "tool_call_id": "finish", "tool": "final_answer", "recordedAt": 1795896717184}
+{"run_id": "690139ce-1410-4c08-ba91-e0a8b68270d9", "actor": "validation", "rule": "completion_requirements", "decision": "allow", "tool_call_id": "finish", "tool": "final_answer", "recordedAt": 1795896717186}
+{"run_id": "690139ce-1410-4c08-ba91-e0a8b68270d9", "version": 19, "actor": "state", "rule": "state_transition", "decision": "COMPLETED", "recordedAt": 1795896717188}

@@ -1,0 +1,29 @@
+{
+  "run_id": "cf4bef8c-e6db-4219-b4a7-c9dab08c37ea",
+  "source_checkpoint": 10,
+  "restored_cursor": 0,
+  "approved_call": "call_Ks9yho3AlNa2jEMPgit5ns3Z",
+  "transitions": [
+    {
+      "sequence": 1,
+      "status": "RUNNING",
+      "at": 1795896762969
+    },
+    {
+      "sequence": 2,
+      "status": "WAITING_APPROVAL",
+      "at": 1795896768274
+    },
+    {
+      "sequence": 3,
+      "status": "RUNNING",
+      "at": 1795908007370,
+      "checkpoint": 10
+    },
+    {
+      "sequence": 4,
+      "status": "COMPLETED",
+      "at": 1795908010653
+    }
+  ]
+}

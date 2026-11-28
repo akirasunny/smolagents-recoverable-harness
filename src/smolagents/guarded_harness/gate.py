@@ -44,6 +44,7 @@ class Gate:
                     self.sandbox.command(arguments["command"])
             except (SandboxDenied, OSError, RuntimeError) as error:
                 return self._deny(call, "sandbox_boundary", str(error), actor="sandbox")
+            self.audit.record(self.run_id, call, "sandbox_boundary", "allow", actor="sandbox")
         if call.name == "write_file" and self.sandbox:
             self.audit.record(self.run_id, call, "write_approval", "require_approval")
         else:

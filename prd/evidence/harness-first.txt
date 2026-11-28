@@ -1,0 +1,68 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.13.13, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/Akira/Desktop/Playground/Geekbang/AI Agent Bootcamp/Homework/smolagents-recoverable-harness
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collected 26 items
+
+tests/test_guarded_completion.py .........
+tests/test_guarded_e2e.py c79b923b-ed02-462e-acec-63c4d34c3a9c WAITING_APPROVAL
+Proposed path: arithmetic.py
+--- before/arithmetic.py
++++ after/arithmetic.py
+@@ -1,2 +1,2 @@
+ def add(left, right):
+-    return left - right
++    return left + right
+
+c79b923b-ed02-462e-acec-63c4d34c3a9c COMPLETED
+.
+tests/test_guarded_harness.py ...
+tests/test_guarded_recovery.py .....
+tests/test_guarded_sandbox.py ........
+
+============================== slowest durations ===============================
+4.47s call     tests/test_guarded_e2e.py::test_complete_repair_trace
+2.51s call     tests/test_guarded_recovery.py::test_approve_in_fresh_process
+1.73s call     tests/test_guarded_completion.py::test_restart_with_final_slot_reserved_for_write
+1.63s call     tests/test_guarded_recovery.py::test_drift_and_context
+1.52s call     tests/test_guarded_recovery.py::test_uncommitted_claim[False]
+1.49s call     tests/test_guarded_recovery.py::test_uncommitted_claim[True]
+1.36s call     tests/test_guarded_recovery.py::test_resume_after_committed_write
+1.01s call     tests/test_guarded_sandbox.py::test_process_group_termination[False]
+0.46s call     tests/test_guarded_completion.py::test_unqualified_test_evidence[pass-other]
+0.44s call     tests/test_guarded_completion.py::test_unqualified_test_evidence[import time; time.sleep(5)-suite]
+0.40s call     tests/test_guarded_completion.py::test_repair_requires_fresh_test_after_approved_write
+0.34s call     tests/test_guarded_completion.py::test_understanding_requires_artifact_and_read
+0.32s call     tests/test_guarded_completion.py::test_unqualified_test_evidence[open('code.py','w').write('v2')-suite]
+0.26s call     tests/test_guarded_sandbox.py::test_process_group_termination[True]
+0.22s call     tests/test_guarded_completion.py::test_final_answer_rechecks_external_edit
+0.16s call     tests/test_guarded_completion.py::test_unqualified_test_evidence[raise SystemExit(1)-suite]
+0.12s call     tests/test_guarded_completion.py::test_call_budget_mid_batch
+0.10s call     tests/test_guarded_sandbox.py::test_allowed_tools
+0.08s call     tests/test_guarded_harness.py::test_consecutive_calls
+0.06s call     tests/test_guarded_harness.py::test_invalid_arguments[arguments0]
+0.04s call     tests/test_guarded_harness.py::test_invalid_arguments[arguments1]
+0.03s setup    tests/test_guarded_completion.py::test_unqualified_test_evidence[open('code.py','w').write('v2')-suite]
+0.03s call     tests/test_guarded_sandbox.py::test_boundary_denial_before_handler[traversal]
+0.03s call     tests/test_guarded_sandbox.py::test_boundary_denial_before_handler[alias]
+0.03s call     tests/test_guarded_sandbox.py::test_boundary_denial_before_handler[command]
+0.03s call     tests/test_guarded_sandbox.py::test_boundary_denial_before_handler[sensitive]
+0.02s call     tests/test_guarded_sandbox.py::test_boundary_denial_before_handler[escape]
+0.01s setup    tests/test_guarded_completion.py::test_understanding_requires_artifact_and_read
+0.01s setup    tests/test_guarded_completion.py::test_call_budget_mid_batch
+0.01s setup    tests/test_guarded_recovery.py::test_approve_in_fresh_process
+0.01s setup    tests/test_guarded_completion.py::test_unqualified_test_evidence[pass-other]
+0.01s setup    tests/test_guarded_sandbox.py::test_boundary_denial_before_handler[traversal]
+0.01s setup    tests/test_guarded_recovery.py::test_uncommitted_claim[True]
+0.01s setup    tests/test_guarded_sandbox.py::test_process_group_termination[True]
+0.01s setup    tests/test_guarded_harness.py::test_consecutive_calls
+0.01s setup    tests/test_guarded_completion.py::test_restart_with_final_slot_reserved_for_write
+0.01s setup    tests/test_guarded_sandbox.py::test_process_group_termination[False]
+0.01s setup    tests/test_guarded_harness.py::test_invalid_arguments[arguments0]
+0.01s setup    tests/test_guarded_harness.py::test_invalid_arguments[arguments1]
+0.01s setup    tests/test_guarded_completion.py::test_repair_requires_fresh_test_after_approved_write
+0.01s setup    tests/test_guarded_sandbox.py::test_boundary_denial_before_handler[escape]
+
+(37 durations < 0.005s hidden.  Use -vv to show these durations.)
+============================= 26 passed in 19.34s ==============================
