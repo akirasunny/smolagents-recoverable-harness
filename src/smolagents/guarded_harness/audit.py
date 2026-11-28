@@ -11,12 +11,12 @@ class AuditLog:
         self.path = path
         self.clock_ns = clock_ns
 
-    def record(self, run_id, call, rule, decision):
+    def record(self, run_id, call, rule, decision, *, actor="gate"):
         event = {
             "run_id": run_id,
             "toolCallId": call.id,
             "tool": call.name,
-            "actor": "gate",
+            "actor": actor,
             "rule": rule,
             "decision": decision,
         }

@@ -7,6 +7,7 @@ from smolagents.memory import ToolCall
 
 from .audit import AuditLog
 from .gate import Gate
+from .sandbox import ReadFile, RunTest
 
 
 class _GuardedAgent(ToolCallingAgent):
@@ -38,12 +39,17 @@ class _GuardedAgent(ToolCallingAgent):
 
 
 class GuardedHarness:
-    def __init__(self, model, tools, audit_path):
+    def __init__(self, model, tools, audit_path, *, sandbox=None):
+        self.sandbox = sandbox
+        if sandbox is not None:
+            if tools:
+                raise ValueError("Sandbox runs support only the workspace and test tools")
+            tools = [ReadFile(sandbox), RunTest(sandbox)]
         self.model = model
         self.tools = tools
         self.audit = AuditLog(audit_path)
 
     def run(self, task, **kwargs):
-        gate = Gate(str(uuid4()), self.audit)
+        gate = Gate(str(uuid4()), self.audit, self.sandbox)
         agent = _GuardedAgent(gate, model=self.model, tools=self.tools)
         return agent.run(task, **kwargs)

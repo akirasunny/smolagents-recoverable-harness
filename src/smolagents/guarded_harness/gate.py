@@ -2,11 +2,14 @@ import json
 
 from smolagents.tools import validate_tool_arguments
 
+from .sandbox import SandboxDenied
+
 
 class Gate:
     """Authorize calls in model order for one run."""
 
-    def __init__(self, run_id, audit):
+    def __init__(self, run_id, audit, sandbox=None):
+        self.sandbox = sandbox
         self.run_id = run_id
         self.audit = audit
         self.previous = None
@@ -31,9 +34,17 @@ class Gate:
             return self._deny(call, "invalid_arguments", str(error))
         if self.consecutive >= 3:
             return self._deny(call, "duplicate_action", "Repeated identical tool call")
+        if self.sandbox and call.name in {"read_file", "run_test"}:
+            try:
+                if call.name == "read_file":
+                    self.sandbox.resolve_file(arguments["path"])
+                else:
+                    self.sandbox.command(arguments["command"])
+            except SandboxDenied as error:
+                return self._deny(call, "sandbox_boundary", str(error), actor="sandbox")
         self.audit.record(self.run_id, call, "authorized", "allow")
         return None
 
-    def _deny(self, call, rule, message):
-        self.audit.record(self.run_id, call, rule, "deny")
+    def _deny(self, call, rule, message, *, actor="gate"):
+        self.audit.record(self.run_id, call, rule, "deny", actor=actor)
         return {"tool_call_id": call.id, "rule": rule, "error": message}
