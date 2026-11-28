@@ -20,6 +20,7 @@ File names below refer to the planned harness modules and test suite.
 
 - **Acceptance criteria** — G1, G2, A1 (P0).
 - **What we can verify** — Invalid arguments return a structured error with the original tool call ID and leave the handler invocation count at zero. The third consecutive identical call is blocked. Rejection records include `rule`, `decision`, `actor`, and `toolCallId`.
+- **Audit timestamps** — Each allowed or denied event carries an integer `recordedAt` in UTC Unix epoch milliseconds, sampled immediately before append. Use append order to reconstruct the decision sequence, including when timestamps coincide. Test both decisions with a fixed clock.
 - **Affected files** — `gate.py`, `audit.py`, `harness.py`, `tests/`.
 - **Test plan** — Start with G1 through the real agent loop using a fake model and a handler spy. Parameterize missing and incorrectly typed arguments. Send three identical calls with distinct IDs and assert two executions, then inspect the third response and its audit record.
 
@@ -34,8 +35,10 @@ File names below refer to the planned harness modules and test suite.
 
 - **Acceptance criteria** — G3–G4 and C1–C4 (P0).
 - **What we can verify** — A write pauses in `WAITING_APPROVAL` with the target unchanged. An approved call executes once. Safe checkpoints contain run progress, steps, plans, evidence, budgets, and pending approvals. A fresh process restores progress and counters. A write with no durable result becomes `UNKNOWN_RESULT` and is held for reconciliation. Workspace changes invalidate stale evidence or approvals and pause resumption.
+- **Durable run record** — Persist the run ID, original task input, status, stop reason when present, steps, counters, plan, evidence, remaining budget, pending approvals, and write outcomes. Store `startedAt` and `updatedAt` in UTC Unix epoch milliseconds. Set both at creation, preserve `startedAt` across resume, and commit `updatedAt` with each state change.
+- **Lifecycle history** — Record approval and rejection decisions with their source and derive manual and automatic decision counts from that history. Persist numbered, timestamped state transitions across processes. On resume, record the source checkpoint and continue the transition sequence. Automatic approval and a limit of one pending action remain optional design choices.
 - **Affected files** — `state_store.py`, `checkpoint.py`, `gate.py`, `sandbox.py`, `audit.py`, `harness.py`, `tests/`.
-- **Test plan** — Inspect persisted state after safe steps and while approval is pending. Approve a call and retry the same ID, checking bytes and invocation count. Inject an interruption after the file changes and before the result is committed, then resume in a separate process and assert zero replay. Also resume from a clean checkpoint and verify restored counters and completed actions. Change the workspace between processes and assert stale evidence and approval cannot authorize further execution.
+- **Test plan** — Inspect persisted state after safe steps and while approval is pending. Approve a call and retry the same ID, checking bytes and invocation count. Inject an interruption after the file changes and before the result is committed, then resume in a separate process and assert zero replay. Also resume from a clean checkpoint and verify restored counters and completed actions. Change the workspace between processes and assert stale evidence and approval cannot authorize further execution. Use a controlled clock across save and resume to check the original task, run ID, stable start time, committed update time, transition numbering, and source checkpoint. Verify decision counts against the persisted history after restart.
 
 ## M4. Completion evidence and limits
 
