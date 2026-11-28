@@ -15,9 +15,12 @@ def test_complete_repair_trace(tmp_path):
         subprocess.run([sys.executable, script, action, output, "--model", "scripted"], check=True, timeout=60)
         return json.loads((output / "run.json").read_text())
 
+    output.mkdir()
     paused = run("start")
+    assert run("start") == paused
     assert paused["status"] == "WAITING_APPROVAL"
     end = run("approve")
+    assert run("start") == end
     assert end["status"] == "COMPLETED"
     assert end["results"]["fail"]["exit_code"] != 0
     assert end["results"]["verify"]["exit_code"] == 0

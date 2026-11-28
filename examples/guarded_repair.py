@@ -77,8 +77,24 @@ def main():
     work = root / "work"
     starting = args.action == "start"
     if starting:
-        root.mkdir(parents=True)
-        work.mkdir()
+        try:
+            root.mkdir(parents=True, exist_ok=True)
+        except FileExistsError:
+            parser.error(f"OUTPUT must be a directory: {root}")
+        if any(root.iterdir()):
+            try:
+                saved = json.loads((root / "run.json").read_text())
+                run_id, status = saved["runId"], saved["status"]
+            except (OSError, ValueError, KeyError, TypeError):
+                parser.error(f"OUTPUT contains other files or an incomplete run. Use a new directory: {root}")
+            print(f"Existing run {run_id}: {status}. Use a new OUTPUT for another run.")
+            if status == "WAITING_APPROVAL":
+                print("Review the proposed edit and use the approve command to continue.")
+            return
+        try:
+            work.mkdir()
+        except FileExistsError:
+            parser.error(f"Another start is initializing {root}")
         (work / "arithmetic.py").write_text(ORIGINAL)
         (work / "regression.py").write_text(TEST)
     model = (
